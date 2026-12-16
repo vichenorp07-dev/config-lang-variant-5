@@ -14,6 +14,7 @@ class Evaluator(Transformer):
     """Evaluate constants in declaration order and construct values."""
 
     def __init__(self):
+        """Initialize an isolated constant environment."""
         super().__init__()
         self.constants = {}
 
@@ -59,6 +60,8 @@ def parse(source):
         context = exc.get_context(source).strip()
         raise ValueError(f'Line {exc.line}, column {exc.column}: '
                          f'{context}') from exc
+    except RecursionError as exc:
+        raise ValueError("Configuration nesting is too deep") from exc
     except VisitError as exc:
         raise ValueError(str(exc.orig_exc)) from exc
 

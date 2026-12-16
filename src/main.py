@@ -6,6 +6,13 @@ from pathlib import Path
 from src.translator import translate
 
 
+def same_file(source, output):
+    """Detect identical paths, including hard links to the source."""
+    if source.resolve() == output.resolve():
+        return True
+    return source.exists() and output.exists() and source.samefile(output)
+
+
 def main(argv=None):
     """Read an input file and write XML only after successful translation."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -13,11 +20,11 @@ def main(argv=None):
     parser.add_argument('-o', '--output', required=True, type=Path)
     args = parser.parse_args(argv)
     try:
-        if args.input.resolve() == args.output.resolve():
+        if same_file(args.input, args.output):
             raise ValueError('Input and output must be different files')
         result = translate(args.input.read_text(encoding='utf-8'))
         args.output.write_bytes(result)
-    except (OSError, ValueError) as exc:
+    except (OSError, ValueError, RecursionError, RuntimeError) as exc:
         print(f'Error: {exc}', file=sys.stderr)
         return 1
     return 0
